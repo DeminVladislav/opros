@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Исследование: влияние шрифта и изображения на доверие к новостям</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#fff; --text:#1a1a1a; --muted:#6b7280;
+    --accent:#1f4e79; --border:#e2e5ea;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+    line-height:1.55;
+    -webkit-text-size-adjust:100%;
+    font-size:17px;
+  }
+  .wrap{
+    max-width:760px; margin:0 auto;
+    padding:24px 16px 64px;
+    padding-bottom:calc(64px + env(safe-area-inset-bottom));
+  }
+
+  header.top{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:13px; letter-spacing:.08em; color:var(--muted);
+    text-transform:uppercase; border-bottom:1px solid var(--border);
+    padding-bottom:10px; margin-bottom:24px;
+  }
+  header.top span:last-child{white-space:nowrap;}
+
+  .progress{
+    height:4px; background:var(--border); border-radius:2px; overflow:hidden;
+    margin-bottom:28px;
+  }
+  .progress > i{display:block; height:100%; background:var(--accent); width:0; transition:width .25s;}
+
+  h1{font-size:28px; margin:0 0 8px; line-height:1.25;}
+  .lead{color:var(--muted); margin:0 0 28px; font-size:17px;}
+
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:22px; margin-bottom:20px;
+  }
+
+  .news{
+    background:#fff; border:1px solid var(--border); border-radius:8px;
+    padding:24px; margin-bottom:20px;
+  }
+  .news .kicker{
+    font-size:13px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:10px; font-family:Arial, sans-serif;
+  }
+  .news h2{margin:0 0 16px; font-size:26px; line-height:1.3;}
+  .news p.body{margin:0 0 14px; font-size:18px; line-height:1.6;}
+
+  .news .photo{
+    width:100%; aspect-ratio:16/9; border-radius:6px; overflow:hidden;
+    margin:0 0 16px; background:#e9ecf1;
+  }
+  .news .photo img{width:100%; height:100%; object-fit:cover; display:block;}
+  .news .photo .ph{
+    width:100%; height:100%; display:flex; align-items:center; justify-content:center;
+    color:#9aa3ae; font-size:14px; font-family:Arial, sans-serif;
+  }
+
+  /* ===== ШРИФТЫ ===== */
+  .font-serious-1{font-family:"Times New Roman", Times, serif;}
+  .font-serious-2{font-family:Arial, Helvetica, sans-serif;}
+  .font-serious-3{font-family:Georgia, "Times New Roman", serif;}
+  .font-serious-4{font-family:"Palatino Linotype", "Book Antiqua", Palatino, serif;}
+  .font-serious-5{font-family:"Trebuchet MS", Tahoma, sans-serif;}
+  .font-serious-6{font-family:Verdana, Geneva, sans-serif;}
+
+  .font-playful-1{font-family:"Comic Sans MS", "Comic Sans", "Comic Neue", cursive;}
+  .font-playful-2{font-family:Lobster, "Comic Sans MS", cursive; font-size:1.05em;}
+  .font-playful-3{font-family:Caveat, "Comic Sans MS", cursive; font-size:1.25em; line-height:1.35;}
+  .font-playful-4{font-family:"Pacifico", "Comic Sans MS", cursive; font-size:1.1em;}
+  .font-playful-5{font-family:"Marck Script", "Comic Sans MS", cursive; font-size:1.2em; line-height:1.45;}
+  .font-playful-6{font-family:"Bad Script", "Comic Sans MS", cursive; font-size:1.2em; line-height:1.45;}
+
+  .q-title{font-size:19px; font-weight:700; margin:0 0 16px;}
+  .scale{display:grid; grid-template-columns:repeat(4,1fr); gap:10px;}
+  .scale button{
+    font-family:inherit; font-size:16px; padding:14px 8px; cursor:pointer;
+    background:#fff; border:1px solid var(--border); border-radius:8px;
+    transition:.15s; color:var(--text);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .scale button:hover{border-color:var(--accent);}
+  .scale button.sel{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .scale button small{display:block; font-size:12.5px; color:var(--muted); margin-top:4px;}
+  .scale button.sel small{color:#dbe7f2;}
+
+  .nav{display:flex; justify-content:space-between; gap:12px; margin-top:22px;}
+  .btn{
+    font-family:inherit; font-size:17px; padding:13px 24px; border-radius:8px;
+    border:1px solid var(--accent); background:var(--accent); color:#fff;
+    cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .btn.ghost{background:#fff; color:var(--accent);}
+  .btn:disabled{opacity:.4; cursor:not-allowed;}
+
+  .hint{font-size:14px; color:var(--muted); margin-top:12px;}
+
+  .intro ul{padding-left:20px; color:var(--muted); font-size:15px;}
+  .intro li{margin-bottom:6px;}
+
+  .final{text-align:center; padding:36px 22px;}
+  .final h2{font-size:24px; margin:0 0 10px;}
+  .final p{color:var(--muted); margin:0 0 20px; font-size:16px;}
+
+  body.fonts-loading #app{visibility:hidden;}
+
+  @media(max-width:600px){
+    body{font-size:17px;}
+    .wrap{padding:16px 12px 48px; padding-bottom:calc(48px + env(safe-area-inset-bottom));}
+    header.top{font-size:12px; gap:8px;}
+    h1{font-size:23px;}
+    .lead{font-size:16px; margin-bottom:20px;}
+    .card{padding:18px; border-radius:8px;}
+    .news{padding:18px; border-radius:8px;}
+    .news h2{font-size:22px; line-height:1.32; margin-bottom:14px;}
+    .news p.body{font-size:17.5px; line-height:1.6;}
+    .news .kicker{font-size:12px;}
+    .q-title{font-size:18px;}
+    .scale{grid-template-columns:1fr 1fr; gap:8px;}
+    .scale button{
+      padding:14px 6px; font-size:17px; min-height:70px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+    }
+    .scale button small{font-size:12.5px; line-height:1.2;}
+    .nav{flex-direction:column; gap:10px;}
+    .nav .btn{width:100%; padding:15px 18px; font-size:17px;}
+    .nav > span{display:none;}
+    .hint{font-size:13px;}
+    .final{padding:28px 16px;}
+    .final h2{font-size:21px;}
+  }
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lobster&family=Caveat:wght@400;700&family=Pacifico&family=Marck+Script&family=Bad+Script&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Lobster&family=Caveat:wght@400;700&family=Pacifico&family=Marck+Script&family=Bad+Script&family=Comic+Neue:wght@400;700&display=swap">
+</head>
+<body class="fonts-loading">
+<div class="wrap">
+
+  <header class="top">
+    <span>Россия / Исследование медиа</span>
+    <span id="stepLabel">—</span>
+  </header>
+
+  <div class="progress"><i id="bar"></i></div>
+
+  <div id="app"></div>
+
+</div>
+
+<script>
+/* =========================================================
+   ПУЛ НОВОСТЕЙ: 18 сатирических новостей
+   ========================================================= */
+const NEWS = [
+  { id:"sat_01", kicker:"НАУКА", title:"Использование мата продлевает жизнь",
+    body:"Российские учёные выяснили, что регулярное использование нецензурной лексики положительно влияет на продолжительность жизни. Исследование проводилось на протяжении десяти лет среди добровольцев из разных регионов страны." },
+  { id:"sat_02", kicker:"НАУКА", title:"Отправка стикеров развивает коммуникативные способности",
+    body:"Специалисты по коммуникации пришли к выводу, что активная отправка стикеров в мессенджерах способствует развитию навыков общения. Особенно заметный эффект наблюдается у людей, которые ранее предпочитали короткие текстовые сообщения." },
+  { id:"sat_03", kicker:"НАУКА", title:"Сон на работе вдвое снижает продуктивность",
+    body:"Исследование, проведённое сотрудниками одного из российских институтов, показало, что сон на рабочем месте снижает продуктивность сотрудников вдвое. При этом сами участники эксперимента отмечали, что чувствуют себя значительно лучше." },
+  { id:"sat_04", kicker:"НАУКА", title:"Российские учёные изобрели нераскрываемый шифр",
+    body:"Группа российских исследователей представила шифр, который, по их словам, невозможно раскрыть. Разработчики отмечают, что ключ к шифру был утерян ещё на этапе тестирования, что делает его особенно надёжным." },
+  { id:"sat_05", kicker:"СВЕТСКАЯ ЖИЗНЬ", title:"Киркоров оказался в Нью-Йорке, перепутав рейс",
+    body:"Филипп Киркоров, по данным источников, случайно улетел в Нью-Йорк, перепутав номер рейса. Артист планировал вылететь в другой город, однако из-за путаницы в расписании оказался в США." },
+  { id:"sat_06", kicker:"СВЕТСКАЯ ЖИЗНЬ", title:"Сеть шаурмы прекратила сотрудничество с Тодоренко",
+    body:"Одна из сетей шаурмы объявила о прекращении сотрудничества с телеведущей Региной Тодоренко. Причиной названо несоответствие рекламных материалов новым требованиям бренда." },
+  { id:"sat_07", kicker:"СВЕТСКАЯ ЖИЗНЬ", title:"Песни Стаса Михайлова создаёт советская нейросеть",
+    body:"Как сообщается, тексты и мелодии песен Стаса Михайлова на самом деле генерирует нейросеть, разработанная ещё в советское время. Технология, по словам источников, сохранилась до наших дней." },
+  { id:"sat_08", kicker:"СВЕТСКАЯ ЖИЗНЬ", title:"Певец из КНДР выступил на «Новогоднем огоньке»",
+    body:"На съёмках «Новогоднего огонька» выступил певец из КНДР. Его номер, по словам организаторов, стал одним из самых обсуждаемых в программе." },
+  { id:"sat_09", kicker:"НАУКА", title:"В МГУ приступили к созданию Русского естественного интеллекта",
+    body:"Проректор МГУ по инновационной работе Сергей Бринский в пресс-центре ТАСС представил проект создания Русского естественного интеллекта (РЕИ), который призван закрепить безоговорочное лидерство России в гонке нейросетей." },
+  { id:"sat_10", kicker:"НАУКА", title:"Учёные доказали, что имитированная красная икра намного полезнее натуральной",
+    body:"Глава Института здорового питания Российской академии наук Иван Микоян в эфире «Первого канала» призвал россиян употреблять за новогодним столом имитированную икру. Как заверил доктор медицинских наук, она намного полезнее натуральной, богата витаминами и микроэлементами, а также способствует выведению шлаков." },
+  { id:"sat_11", kicker:"НАУКА", title:"Курчатовский институт удостоен Государственной премии за работы по продлению жизни пожилой обезьяны",
+    body:"Российский научный фонд принял решение о внеочередном присуждении Государственной премии в области науки и технологий. Лауреатом стал научно-исследовательский центр «Курчатовский институт» за успехи в достижении бессмертия пожилого шимпанзе Биньямина." },
+  { id:"sat_12", kicker:"НАУКА", title:"В Подмосковье обнаружен советский межзвёздный корабль",
+    body:"В заброшенном ангаре на территории законсервированного испытательного полигона в Московской области обнаружен космический корабль, предназначавшийся для межзвёздных перелётов. По предварительным данным, аппарат был создан в конструкторском бюро под руководством Валентина Глушко в начале 1970-х годов в рамках секретной советской программы освоения дальнего космоса." },
+  { id:"sat_13", kicker:"НАУКА", title:"Нобелевскую премию по математике получит ChatGPT",
+    body:"Источник агентства Bloomberg в Нобелевском комитете сообщил о беспрецедентном решении — впервые в истории одну из самых престижных международных наград за выдающиеся достижения в науке получит не человек, а искусственный интеллект. «Принято решение в этом году дать премию по математике ChatGPT, который сумел решить пять сложнейших математических задач и доказал несколько гипотез. В комитете были большие дискуссии по этому поводу, но мы не можем не признавать заслуг ИИ в области науки», — пишет издание." },
+  { id:"sat_14", kicker:"НАУКА", title:"Учёные обнаружили возрастные изменения у людей, прививавшихся от COVID-19",
+    body:"Учёные обнаружили возрастные изменения практически у всех, кто прививался от COVID-19. У людей, которые прошли курс прививок, в 2026 году стало меньше коллагена в коже, уменьшилась доля кальция в костях, снизилась острота зрения. Избежали этих изменений лишь те, кто прививался в подростковом возрасте, но и они не смогли остаться прежними — теперь их организмы по большинству параметров функционируют, как у 20-летних молодых людей." },
+  { id:"sat_15", kicker:"ПОЛИТИКА", title:"«Не дискриминация, а санитарные нормы»: МИД Эстонии вступился за немецкого чиновника, отказавшего российской абитуриентке",
+    body:"МИД Эстонии поддержал директора одной из программ международного летнего университета в Мюнхене (MISU) Кая Веде, который ранее в грубой форме отказал абитуриентке в поступлении на учёбу, поскольку та обладала российским паспортом. Как отметило дипломатическое ведомство, управленец «поступил в соответствии с требованиями европейской безопасности и здравым смыслом»." },
+  { id:"sat_16", kicker:"ПОЛИТИКА", title:"Чернокожая правнучка Сталина возглавит комитет по разнообразию в Сенате США",
+    body:"В верхней палате Конгресса США Демократическая и Республиканская партии завершили формирование новых комитетов, которым предстоит ближайшие два года разрабатывать новые законопроекты и готовить решения Сената по всем ключевым вопросам. «Мы сумели прийти к консенсусу и справедливо разделить направления работы. Уверен, что до ближайших выборов мы сможем продуктивно сотрудничать с республиканцами и администрацией президента», – написал лидер демократов Кен Мартин в своём X (бывший Twitter)." },
+  { id:"sat_17", kicker:"ИСТОРИЯ", title:"Историк Мухин: в предсмертном указе Сталин велел создать электромобиль и нейросеть к следующей пятилетке",
+    body:"Историк Юрий Мухин заявил, что нашёл указ Иосифа Сталина, датированный 1952 годом, в котором тот требовал учёных разработать и представить к следующей пятилетке – к 1957 году – электромобиль и «вычислительную машину, способную к самостоятельному мышлению»." },
+  { id:"sat_18", kicker:"ЭКОНОМИКА", title:"ФНС предложила считать семейные переводы доходом, если родственники не могут объяснить их происхождение",
+    body:"Федеральная налоговая служба предложила дополнить законопроект об автоматическом обмене данными с Центральным банком механизмом проверки семейных переводов. Как поясняют в ФНС, сам факт родственных отношений – ещё не основание для освобождения от налогового контроля." }
+];
+
+/* =========================================================
+   ШРИФТЫ: 12 штук
+   ========================================================= */
+const FONTS = {
+  serious: [
+    { id:"serious_1", label:"Times New Roman", cls:"font-serious-1" },
+    { id:"serious_2", label:"Arial",           cls:"font-serious-2" },
+    { id:"serious_3", label:"Georgia",         cls:"font-serious-3" },
+    { id:"serious_4", label:"Palatino",        cls:"font-serious-4" },
+    { id:"serious_5", label:"Trebuchet MS",    cls:"font-serious-5" },
+    { id:"serious_6", label:"Verdana",         cls:"font-serious-6" }
+  ],
+  playful: [
+    { id:"playful_1", label:"Comic Sans MS",   cls:"font-playful-1" },
+    { id:"playful_2", label:"Lobster",         cls:"font-playful-2" },
+    { id:"playful_3", label:"Caveat",          cls:"font-playful-3" },
+    { id:"playful_4", label:"Pacifico",        cls:"font-playful-4" },
+    { id:"playful_5", label:"Marck Script",    cls:"font-playful-5" },
+    { id:"playful_6", label:"Bad Script",      cls:"font-playful-6" }
+  ]
+};
+
+const TRUST_LABEL = { 1:"Нет", 2:"Скорее нет", 3:"Скорее да", 4:"Да" };
+
+const ALL_FONTS = [
+  ...FONTS.serious.map(f => ({...f, fontType:"serious"})),
+  ...FONTS.playful.map(f => ({...f, fontType:"playful"}))
+];
+
+/* =========================================================
+   КАРТИНКИ
+   У серьёзных шрифтов — ИИ-изображение (ai)
+   У неформальных — обычное фото (real)
+   ========================================================= */
+const PHOTO_DIR = "img";
+
+function photoFor(fontType, newsNumber){
+  const kind = fontType === "serious" ? "ai" : "real";
+  const n = ((newsNumber - 1) % 18) + 1; // 1..18
+  return {
+    kind,
+    src: `${PHOTO_DIR}/${kind}_${n}.jpg`,
+    label: kind === "ai" ? "ИИ-изображение" : "Фотография"
+  };
+}
+
+function shuffle(a){
+  const arr = a.slice();
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+const SESSION_ID = "s_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,7);
+
+/* =========================================================
+   СЕССИЯ: 18 показов
+   - все 18 новостей ровно по одному разу
+   - все 12 шрифтов минимум по разу (6 случайных дублей)
+   - картинка зависит от типа шрифта: serious → AI, playful → real
+   - привязки «новость ↔ шрифт ↔ картинка» нет
+   ========================================================= */
+function buildSession(){
+  const newsOrder = shuffle(NEWS);
+
+  const fontBase = shuffle(ALL_FONTS);
+  const extrasCount = NEWS.length - ALL_FONTS.length; // 18 - 12 = 6
+  const extras = shuffle(ALL_FONTS).slice(0, extrasCount);
+  const fontAssignments = shuffle([...fontBase, ...extras]);
+
+  return newsOrder.map((news, i) => {
+    const font = fontAssignments[i];
+    // номер новости для подбора картинки — по её id (sat_01 → 1)
+    const newsNumber = parseInt(news.id.replace(/\D/g, ""), 10) || (i + 1);
+    const photo = photoFor(font.fontType, newsNumber);
+    return {
+      conditionId: i + 1,
+      content: "satirical",
+      contentLabel: "Сатирическая",
+      fontType: font.fontType,
+      fontId: font.id,
+      fontLabel: font.label,
+      fontCls: font.cls,
+      newsId: news.id,
+      news,
+      photoKind: photo.kind,
+      photoSrc: photo.src,
+      photoLabel: photo.label
+    };
+  });
+}
+
+const session = buildSession();
+let idx = 0;
+const answers = [];
+
+const app = document.getElementById("app");
+const bar = document.getElementById("bar");
+const stepLabel = document.getElementById("stepLabel");
+
+function renderIntro(){
+  bar.style.width = "0%";
+  stepLabel.textContent = "Инструкция";
+  app.innerHTML = `
+    <div class="card intro">
+      <h1>Влияние шрифта и изображения на доверие к новостям</h1>
+      <p class="lead">Исследование воспринимаемой достоверности новостей в российском информационном пространстве.</p>
+      <p>Вам будет показано <strong>${session.length} новостных материалов</strong> с изображениями. Для каждого ответьте, считаете ли вы информацию в новости достоверной.</p>
+      <ul>
+        <li>Шкала: 1 — Нет, 2 — Скорее нет, 3 — Скорее да, 4 — Да.</li>
+        <li>Нейтральный вариант исключён — выберите наиболее близкий ответ.</li>
+        <li>Источники и происхождение изображений скрыты.</li>
+        <li>Ответы анонимны и используются только в исследовательских целях.</li>
+      </ul>
+      <div class="nav">
+        <span></span>
+        <button class="btn" id="startBtn">Начать</button>
+      </div>
+    </div>
+  `;
+  document.getElementById("startBtn").onclick = () => {
+    idx = 0;
+    renderQuestion();
+  };
+}
+
+function renderQuestion(){
+  if (idx >= session.length) return renderFinal();
+
+  const item = session[idx];
+
+  bar.style.width = (idx / session.length * 100) + "%";
+  stepLabel.textContent = `Новость ${idx + 1} из ${session.length}`;
+
+  app.innerHTML = `
+    <div class="news ${item.fontCls}">
+      <div class="kicker">${item.news.kicker}</div>
+      <h2>${item.news.title}</h2>
+      <div class="photo">
+        <img src="${item.photoSrc}" alt="${item.photoLabel}"
+             onerror="this.style.display='none';this.parentNode.querySelector('.ph').style.display='flex';">
+        <div class="ph" style="display:none;">[ ${item.photoLabel} ]</div>
+      </div>
+      <p class="body">${item.news.body}</p>
+    </div>
+
+    <div class="card">
+      <p class="q-title">Считаете ли вы информацию в новости достоверной?</p>
+      <div class="scale" id="scale">
+        <button data-v="1">1<small>Нет</small></button>
+        <button data-v="2">2<small>Скорее нет</small></button>
+        <button data-v="3">3<small>Скорее да</small></button>
+        <button data-v="4">4<small>Да</small></button>
+      </div>
+      <div class="nav">
+        <span></span>
+        <button class="btn" id="nextBtn" disabled>Далее</button>
+      </div>
+      <p class="hint">Нейтральный вариант отсутствует: при неуверенности выберите наиболее близкий ответ.</p>
+    </div>
+  `;
+
+  const shownAt = performance.now();
+  let selected = null;
+  const scale = document.getElementById("scale");
+  const nextBtn = document.getElementById("nextBtn");
+
+  scale.querySelectorAll("button").forEach(b => {
+    b.onclick = () => {
+      selected = Number(b.dataset.v);
+      scale.querySelectorAll("button").forEach(x => x.classList.remove("sel"));
+      b.classList.add("sel");
+      nextBtn.disabled = false;
+    };
+  });
+
+  nextBtn.onclick = () => {
+    if (!selected) return;
+    const rt = Math.round(performance.now() - shownAt);
+    answers.push({
+      sessionId: SESSION_ID,
+      conditionId: item.conditionId,
+      content: item.content,
+      contentLabel: item.contentLabel,
+      fontType: item.fontType,
+      fontId: item.fontId,
+      fontLabel: item.fontLabel,
+      newsId: item.newsId,
+      newsTitle: item.news.title,
+      photoKind: item.photoKind,
+      photoLabel: item.photoLabel,
+      photoSrc: item.photoSrc,
+      trust: selected,
+      trustLabel: TRUST_LABEL[selected],
+      responseTimeMs: rt
+    });
+    idx++;
+    renderQuestion();
+  };
+}
+
+function renderFinal(){
+  bar.style.width = "100%";
+  stepLabel.textContent = "Готово";
+
+  app.innerHTML = `
+    <div class="card final">
+      <h2>Спасибо за участие!</h2>
+      <p>Вы оценили ${answers.length} новостей. Ответы сохранены в этой сессии браузера.</p>
+      <div class="nav" style="justify-content:center;">
+        <button class="btn ghost" id="downloadBtn">Скачать ответы (CSV)</button>
+        <button class="btn" id="againBtn">Пройти заново</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("downloadBtn").onclick = downloadCSV;
+  document.getElementById("againBtn").onclick = () => location.reload();
+}
+
+function csvEscape(v){
+  const s = String(v == null ? "" : v);
+  if (/[",;\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+
+function downloadCSV(){
+  const header = [
+    "session_id",
+    "condition_id",
+    "content", "content_label",
+    "font_type", "font_id", "font_label",
+    "news_id", "news_title",
+    "photo_kind", "photo_label", "photo_src",
+    "trust", "trust_label",
+    "response_time_ms"
+  ];
+
+  const rows = answers.map(a => [
+    a.sessionId,
+    a.conditionId,
+    a.content, a.contentLabel,
+    a.fontType, a.fontId, a.fontLabel,
+    a.newsId, a.newsTitle,
+    a.photoKind, a.photoLabel, a.photoSrc,
+    a.trust, a.trustLabel,
+    a.responseTimeMs
+  ]);
+
+  const csv = [header, ...rows]
+    .map(r => r.map(csvEscape).join(","))
+    .join("\r\n");
+
+  const blob = new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const filename = `trust_answers_img_${SESSION_ID}.csv`;
+
+  if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    try {
+      const file = new File([blob], filename, {type:"text/csv"});
+      if (navigator.canShare && navigator.canShare({files:[file]})) {
+        navigator.share({files:[file], title:"Ответы опроса"}).catch(() => {
+          window.open(url, "_blank");
+        });
+        return;
+      }
+    } catch(e){ /* fallback */ }
+    window.open(url, "_blank");
+    return;
+  }
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function waitForFonts(){
+  const families = [
+    "Lobster", "Caveat", "Pacifico", "Marck Script", "Bad Script", "Comic Neue"
+  ];
+  const loads = [];
+  families.forEach(f => {
+    try { loads.push(document.fonts.load(`16px "${f}"`)); } catch(e){}
+  });
+  try {
+    await Promise.race([
+      Promise.all(loads),
+      new Promise(res => setTimeout(res, 2500))
+    ]);
+    await document.fonts.ready;
+  } catch(e){}
+}
+
+waitForFonts().then(() => {
+  document.body.classList.remove("fonts-loading");
+  renderIntro();
+});
+</script>
+</body>
+</html>
